@@ -1,0 +1,957 @@
+<!DOCTYPE html>
+<html xmlns="http://www.w3.org/1999/xhtml" lang="en" xml:lang="en"><head>
+
+<meta charset="utf-8">
+<meta name="generator" content="quarto-1.9.38">
+
+<meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=yes">
+
+<meta name="author" content="Amanda Middelthon">
+<meta name="dcterms.date" content="2026-10-27">
+<meta name="description" content="Adaptive trials can give more patients the better treatment, but they make causal inference harder.">
+
+<title>“Why keep giving people the worse treatment?”</title>
+<style>
+/* Default styles provided by pandoc.
+** See https://pandoc.org/MANUAL.html#variables-for-html for config info.
+*/
+code{white-space: pre-wrap;}
+span.smallcaps{font-variant: small-caps;}
+div.columns{display: flex; gap: min(4vw, 1.5em);}
+div.column{flex: auto; overflow-x: auto;}
+div.hanging-indent{margin-left: 1.5em; text-indent: -1.5em;}
+ul.task-list{list-style: none;}
+ul.task-list li input[type="checkbox"] {
+  width: 0.8em;
+  margin: 0 0.8em 0.2em -1em; /* quarto-specific, see https://github.com/quarto-dev/quarto-cli/issues/4556 */ 
+  vertical-align: middle;
+}
+/* CSS for citations */
+div.csl-bib-body { }
+div.csl-entry {
+  clear: both;
+}
+.hanging-indent div.csl-entry {
+  margin-left:2em;
+  text-indent:-2em;
+}
+div.csl-left-margin {
+  min-width:2em;
+  float:left;
+}
+div.csl-right-inline {
+  margin-left:2em;
+  padding-left:1em;
+}
+div.csl-indent {
+  margin-left: 2em;
+}</style>
+
+
+<script src="explainer1_files/libs/clipboard/clipboard.min.js"></script>
+<script src="explainer1_files/libs/quarto-html/quarto.js" type="module"></script>
+<script src="explainer1_files/libs/quarto-html/tabsets/tabsets.js" type="module"></script>
+<script src="explainer1_files/libs/quarto-html/popper.min.js"></script>
+<script src="explainer1_files/libs/quarto-html/tippy.umd.min.js"></script>
+<script src="explainer1_files/libs/quarto-html/anchor.min.js"></script>
+<link href="explainer1_files/libs/quarto-html/tippy.css" rel="stylesheet">
+<link href="explainer1_files/libs/quarto-html/quarto-syntax-highlighting-15634bcf2e68342d4ad2dfa704d543f6.css" rel="stylesheet" id="quarto-text-highlighting-styles">
+<script src="explainer1_files/libs/bootstrap/bootstrap.min.js"></script>
+<link href="explainer1_files/libs/bootstrap/bootstrap-icons.css" rel="stylesheet">
+<link href="explainer1_files/libs/bootstrap/bootstrap-8ffd5f67044e5306d9846f29df41dda5.min.css" rel="stylesheet" append-hash="true" id="quarto-bootstrap" data-mode="light">
+<style>html{ scroll-behavior: smooth; }</style>
+
+  <script src="https://cdnjs.cloudflare.com/polyfill/v3/polyfill.min.js?features=es6"></script>
+  <script defer="" src="https://cdn.jsdelivr.net/npm/mathjax@3/es5/tex-chtml-full.js" type="text/javascript"></script>
+
+<script type="text/javascript">
+const typesetMath = (el) => {
+  if (window.MathJax) {
+    // MathJax Typeset
+    window.MathJax.typeset([el]);
+  } else if (window.katex) {
+    // KaTeX Render
+    var mathElements = el.getElementsByClassName("math");
+    var macros = [];
+    for (var i = 0; i < mathElements.length; i++) {
+      var texText = mathElements[i].firstChild;
+      if (mathElements[i].tagName == "SPAN" && texText && texText.data) {
+        window.katex.render(texText.data, mathElements[i], {
+          displayMode: mathElements[i].classList.contains('display'),
+          throwOnError: false,
+          macros: macros,
+          fleqn: false
+        });
+      }
+    }
+  }
+}
+window.Quarto = {
+  typesetMath
+};
+</script>
+
+<link rel="stylesheet" href="quarto_doc_stuff/blog.css">
+</head>
+
+<body class="quarto-light">
+
+<div id="quarto-content" class="page-columns page-rows-contents page-layout-full">
+
+<main class="content column-page" id="quarto-document-content">
+
+<header id="title-block-header" class="quarto-title-block default">
+<div class="quarto-title">
+<h1 class="title">“Why keep giving people the worse treatment?”</h1>
+</div>
+
+
+
+<div class="quarto-title-meta column-page">
+
+    <div>
+    <div class="quarto-title-meta-heading">Author</div>
+    <div class="quarto-title-meta-contents">
+             <p>Amanda Middelthon </p>
+          </div>
+  </div>
+    
+    <div>
+    <div class="quarto-title-meta-heading">Published</div>
+    <div class="quarto-title-meta-contents">
+      <p class="date">October 27, 2026</p>
+    </div>
+  </div>
+  
+    
+  </div>
+  
+
+
+</header>
+
+
+<figure class="opening-illustration figure">
+  <svg viewbox="0 0 960 290" role="img" aria-labelledby="opening-title opening-desc">
+    <title id="opening-title">Learning guides the next treatment assignment</title>
+    <desc id="opening-desc">Cartoon participants arrive at a decision point. Two paths lead to control and new treatment. More new arrivals follow the green treatment path in this illustrative example. A returning evidence arrow connects observed outcomes to the next decision. Existing patients do not switch treatments.</desc>
+    <defs>
+      <g id="opening-person" stroke="#26394a" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
+        <circle cy="-17" r="9" fill="#f3d4b4"></circle>
+        <path d="M-12 20 L-10 1 Q0 -8 10 1 L12 20Z" fill="currentColor"></path>
+        <path d="M-6 21v12 M6 21v12"></path>
+        <path d="M-11 4l-7 13 M11 4l7 13"></path>
+      </g>
+      <marker id="opening-arrow" viewbox="0 0 10 10" refx="8" refy="5" markerwidth="6" markerheight="6" orient="auto-start-reverse"><path d="M1 1L9 5L1 9" fill="none" stroke="#8b7fd0" stroke-width="2"></path></marker>
+    </defs>
+    <rect x="1" y="1" width="958" height="288" rx="22" fill="#f3f1ec"></rect>
+    <g fill="none" stroke-linecap="round">
+      <path d="M92 143H385" stroke="#ddd7ed" stroke-width="38"></path>
+      <path d="M410 142C500 142 495 74 615 74H770" stroke="#dce2e9" stroke-width="34"></path>
+      <path d="M410 144C500 144 495 210 615 210H770" stroke="#d7eadf" stroke-width="44"></path>
+      <path d="M800 235C800 278 410 279 410 195" stroke="#8b7fd0" stroke-width="2.5" stroke-dasharray="5 7" marker-end="url(#opening-arrow)"></path>
+    </g>
+    <g font-family="system-ui, sans-serif" fill="#26394a">
+      <text x="90" y="68" font-size="19" font-weight="700">New patients</text>
+      <text x="90" y="91" font-size="13" fill="#657181">Arriving over time</text>
+      <text x="610" y="34" font-size="17" font-weight="700">A · Control</text>
+      <text x="610" y="165" font-size="17" font-weight="700" fill="#287a5b">B · New treatment</text>
+      <text x="540" y="279" font-size="13" fill="#655796">Observed outcomes inform the next assignment</text>
+    </g>
+    <g color="#b8aedb"><use href="#opening-person" transform="translate(115 140)"></use><use href="#opening-person" transform="translate(175 140)"></use><use href="#opening-person" transform="translate(235 140)"></use></g>
+    <g transform="translate(345 105)">
+      <rect width="130" height="77" rx="18" fill="#fff" stroke="#8b7fd0" stroke-width="3"></rect>
+      <circle cx="48" cy="26" r="4" fill="#26394a"></circle><circle cx="82" cy="26" r="4" fill="#26394a"></circle>
+      <path d="M54 39q11 10 22 0" fill="none" stroke="#26394a" stroke-width="2.5" stroke-linecap="round"></path>
+      <text x="65" y="64" text-anchor="middle" font-family="system-ui, sans-serif" font-size="13" font-weight="700" fill="#655796">Learn &amp; assign</text>
+    </g>
+    <g color="#59697d"><use href="#opening-person" transform="translate(690 70)"></use></g>
+    <g color="#287a5b"><use href="#opening-person" transform="translate(625 206)"></use><use href="#opening-person" transform="translate(685 206)"></use><use href="#opening-person" transform="translate(745 206)"></use></g>
+    <g class="opening-traveler opening-to-a" color="#59697d"><use href="#opening-person"></use></g>
+    <g class="opening-traveler opening-to-b" color="#287a5b"><use href="#opening-person"></use></g>
+    <g class="opening-traveler opening-to-b opening-later" color="#287a5b"><use href="#opening-person"></use></g>
+    <g transform="translate(825 95) rotate(7)">
+      <rect width="78" height="104" rx="9" fill="white" stroke="#26394a" stroke-width="2.5"></rect>
+      <rect x="22" y="-5" width="34" height="13" rx="4" fill="#b8aedb" stroke="#26394a" stroke-width="2"></rect>
+      <path d="M14 80h50" stroke="#cbd3da" stroke-width="2"></path>
+      <rect x="19" y="53" width="13" height="26" rx="3" fill="#59697d"></rect>
+      <rect x="44" y="31" width="13" height="48" rx="3" fill="#287a5b"></rect>
+      <text x="39" y="96" text-anchor="middle" font-family="system-ui, sans-serif" font-size="10" fill="#657181">Outcomes</text>
+    </g>
+  </svg>
+  <figcaption>Learn from earlier outcomes. Adapt the odds for future patients. <span>Conceptual illustration; the apparent winner can change.</span></figcaption>
+  <button type="button" class="opening-motion-toggle" aria-pressed="false" onclick="const paused=this.closest('figure').classList.toggle('motion-paused');this.setAttribute('aria-pressed',String(paused));this.textContent=paused?'Play illustration':'Pause illustration';">Pause illustration</button>
+</figure>
+<div class="lede">
+<p>Imagine a randomized clinical trial. Half of the patients get a new treatment and half get the standard treatment or a placebo. As the weeks go by, the new treatment looks better and better. Do you keep giving it to only half of the patients?</p>
+</div>
+<style>
+div.big-question {
+  margin: 2.2rem 0 !important;
+  padding: 1.1rem 1.4rem 1.1rem 1.6rem !important;
+  border-left: 5px solid #8b7fd0 !important;
+  background: rgba(139, 127, 208, 0.10) !important;
+  border-radius: 0 12px 12px 0;
+  font-family: Georgia, "Times New Roman", serif !important;
+  font-style: italic;
+  font-size: 1.35rem;
+  line-height: 1.4;
+}
+div.big-question p { margin: 0; font: inherit; }
+div.big-question .bq-label {
+  display: block;
+  margin-bottom: 0.35rem;
+  font-family: system-ui, sans-serif !important;
+  font-style: normal;
+  font-size: 0.72rem;
+  font-weight: 700;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  color: #8b7fd0;
+}
+div.big-question.bridge { border-left-color: #e08a5c !important; background: rgba(224,138,92,0.10) !important; }
+div.big-question.bridge .bq-label { color: #e08a5c; }
+</style>
+<div class="big-question">
+<p><span class="bq-label">The question</span></p>
+<p>Can we adapt the randomization to improve patient outcomes and still identify causal effects?</p>
+</div>
+<p>Multi-armed bandits offer a way to make accumulating evidence useful during an experiment. By adjusting future treatment assignments, they can improve outcomes for participants while continuing to learn. The challenge is to design that adaptation so the trial still produces reliable evidence.</p>
+<section id="traditional-ab-testing-and-fixed-randomization" class="level2">
+<h2 class="anchored" data-anchor-id="traditional-ab-testing-and-fixed-randomization">Traditional A/B testing and fixed randomization</h2>
+<p>In a fixed design, every new/arriving participant is assigned using proportions chosen before the study and never changed. A standard two-arm randomized experiment often means a 50/50 split (each participant has a 50% chance of getting assigned to treatment or the other). This is the A/B test we are familiar with.</p>
+<section id="what-fixed-randomization-buys-us" class="level3">
+<h3 class="anchored" data-anchor-id="what-fixed-randomization-buys-us">What fixed randomization buys us</h3>
+<p>Randomization protects against confounding, groups stay balanced, and estimation and hypothesis testing are straightforward.</p>
+<p>Random assignment breaks the systematic connection between treatment and participants’ pre-treatment characteristics. With enough observations, the groups should be comparable except for the treatment they receive. That is what makes a difference in outcomes credible evidence of a causal effect rather than a difference in who happened to receive each treatment.</p>
+<p>Equal allocation also tends to produce balanced sample sizes and familiar statistical behavior. It is often efficient, but it is not a universal mathematical optimum: for some outcomes and objectives, unequal allocation can retain comparable power <span class="citation" data-cites="robertson2023">(<a href="#ref-robertson2023" role="doc-biblioref">Robertson et al. 2023</a>)</span>. The important point is that 50/50 assignment is a useful baseline.</p>
+<p>Its weakness appears when outcomes matter <em>during</em> the experiment. If B is substantially better and the trial accumulates convincing evidence early, fixed allocation keeps assigning roughly half of later participants to A - It never uses what it has learned to treat people better. The design is optimized for comparison, not for the number of successful outcomes among current participants.</p>
+<div class="big-question bridge">
+<p><span class="bq-label">So what changes?</span> What changes when an experiment is allowed to learn from its own data?</p>
+</div>
+</section>
+</section>
+<section id="new-goals" class="level2">
+<h2 class="anchored" data-anchor-id="new-goals">New Goals</h2>
+<p>We now want three things at once: good outcomes for participants <em>during</em> the trial, correct identification of the best treatment, and reliably estimate causal effects. These goals often pull against each other and point to different allocations.</p>
+<div class="goal-grid">
+<section id="improve-outcomes-now" class="level3 goal-card">
+<h3 class="anchored" data-anchor-id="improve-outcomes-now">Improve outcomes <em>now</em></h3>
+<p>Give as many participants as possible a successful outcome during the experiment. We track total successes, the share assigned to the better treatment, and <strong>cumulative regret</strong>: expected successes lost compared with always assigning the best treatment.</p>
+<p>Treating people well requires <strong>exploitation</strong>: favoring the treatment with the highest estimated success probability. This can improve outcomes for current participants when the accumulating evidence is correct.</p>
+</section>
+<section id="identify-the-winner" class="level3 goal-card">
+<h3 class="anchored" data-anchor-id="identify-the-winner">Identify the winner</h3>
+<p>Pick the treatment that is truly best by the end. Researchers refer to this as <strong>best-arm identification</strong>. We track how often the final decision selects the truly better treatment.</p>
+<p>Finding the truth requires <strong>exploration</strong>: continue assigning a treatment that remains uncertain. More evidence could change the decision.</p>
+</section>
+<section id="measure-the-effect" class="level3 goal-card">
+<h3 class="anchored" data-anchor-id="measure-the-effect">Measure the effect</h3>
+<p>Estimate how much the treatment changes outcomes, with trustworthy uncertainty. We track <strong>bias</strong>, <strong>precision</strong>, and whether confidence intervals cover the truth.</p>
+</section>
+</div>
+<p><strong>Why not just be greedy?</strong></p>
+<p>Pure exploitation is dangerous. A greedy rule always picks the treatment with the best current success rate. If the genuinely better treatment has two unlucky outcomes early on, a greedy rule can abandon it and never collect the evidence needed to recover. The problem is not randomness itself; it is that greedy ignores the value of information.</p>
+<p>Pure exploration avoids that trap, but it keeps spending patients on treatments that are already unlikely to be best. We need a rule that does both.</p>
+</section>
+<section id="bandits-and-response-adaptive-randomization" class="level2">
+<h2 class="anchored" data-anchor-id="bandits-and-response-adaptive-randomization">Bandits and response-adaptive randomization</h2>
+<p>Instead of fixing treatment probabilities before the experiment begins, <strong>response-adaptive randomization (RAR)</strong> updates future assignment probabilities using earlier assignments and observed outcomes.</p>
+<p>The classic framework is the <strong>multi-armed bandit</strong>, which unfolds sequentially <span class="citation" data-cites="lattimore2020">(<a href="#ref-lattimore2020" role="doc-biblioref">Lattimore and Szepesvári 2020</a>)</span>. Each treatment is an “arm.” At each round, an algorithm picks an arm, observes the outcome, and uses that history to choose the next arm. The rule that maps history to choices is called the <em>policy</em>.</p>
+<figure class="bandit-diagram figure">
+<svg viewbox="0 0 700 370" role="img" aria-labelledby="bd-title bd-desc" style="width:100%;height:auto;color:inherit;font-family:system-ui,sans-serif">
+  <title id="bd-title">The multi-armed bandit loop</title>
+  <desc id="bd-desc">A new participant arrives. A policy chooses an arm, the participant receives that treatment, the outcome is observed, and the history is updated and fed back to the policy for the next participant.</desc>
+  <defs>
+    <marker id="bd-arrow" viewbox="0 0 10 10" refx="8" refy="5" markerwidth="7" markerheight="7" orient="auto-start-reverse">
+      <path d="M0,0 L10,5 L0,10 z" fill="currentColor" opacity=".7"></path>
+    </marker>
+  </defs>
+
+  <g fill="none" stroke="currentColor" stroke-width="2" opacity=".7" marker-end="url(#bd-arrow)">
+    <path d="M95,60 L95,108"></path>
+    <path d="M170,140 L268,92"></path>
+    <path d="M170,160 L268,208"></path>
+    <path d="M420,92 L538,138"></path>
+    <path d="M420,208 L538,162"></path>
+    <path d="M610,192 L610,318 L452,318"></path>
+    <path d="M248,318 L95,318 L95,192"></path>
+  </g>
+
+  <g>
+    <rect x="20" y="14" width="150" height="46" rx="23" fill="currentColor" fill-opacity=".04" stroke="currentColor" stroke-opacity=".6" stroke-width="2" stroke-dasharray="5 4"></rect>
+    <text x="95" y="34" text-anchor="middle" font-size="14" font-weight="700" fill="currentColor">New participant</text>
+    <text x="95" y="51" text-anchor="middle" font-size="12" fill="currentColor" opacity=".8">arrives</text>
+
+    <rect x="20" y="110" width="150" height="80" rx="10" fill="#8b7fd0" fill-opacity=".15" stroke="#8b7fd0" stroke-width="2"></rect>
+    <text x="95" y="146" text-anchor="middle" font-size="16" font-weight="700" fill="currentColor">Policy</text>
+    <text x="95" y="168" text-anchor="middle" font-size="12" fill="currentColor" opacity=".8">picks the next arm</text>
+
+    <rect x="270" y="50" width="150" height="84" rx="10" fill="#898781" fill-opacity=".15" stroke="#898781" stroke-width="2"></rect>
+    <text x="345" y="86" text-anchor="middle" font-size="16" font-weight="700" fill="currentColor">Arm A</text>
+    <text x="345" y="108" text-anchor="middle" font-size="12" fill="currentColor" opacity=".8">standard treatment</text>
+
+    <rect x="270" y="166" width="150" height="84" rx="10" fill="#2a78d6" fill-opacity=".15" stroke="#2a78d6" stroke-width="2"></rect>
+    <text x="345" y="202" text-anchor="middle" font-size="16" font-weight="700" fill="currentColor">Arm B</text>
+    <text x="345" y="224" text-anchor="middle" font-size="12" fill="currentColor" opacity=".8">new treatment</text>
+
+    <rect x="540" y="110" width="140" height="80" rx="10" fill="currentColor" fill-opacity=".06" stroke="currentColor" stroke-opacity=".6" stroke-width="2"></rect>
+    <text x="610" y="146" text-anchor="middle" font-size="16" font-weight="700" fill="currentColor">Outcome</text>
+    <text x="610" y="168" text-anchor="middle" font-size="12" fill="currentColor" opacity=".8">success or failure</text>
+
+    <rect x="250" y="290" width="200" height="56" rx="10" fill="currentColor" fill-opacity=".06" stroke="currentColor" stroke-opacity=".6" stroke-width="2"></rect>
+    <text x="350" y="315" text-anchor="middle" font-size="16" font-weight="700" fill="currentColor">History</text>
+    <text x="350" y="333" text-anchor="middle" font-size="12" fill="currentColor" opacity=".8">results so far, per arm</text>
+  </g>
+
+  <g font-size="12" font-weight="700" text-anchor="middle">
+    <circle cx="20" cy="110" r="12" fill="#8b7fd0"></circle><text x="20" y="114.5" fill="#fff">1</text>
+    <circle cx="270" cy="50" r="12" fill="#5f5a54"></circle><text x="270" y="54.5" fill="#fff">2</text>
+    <circle cx="540" cy="110" r="12" fill="#5f5a54"></circle><text x="540" y="114.5" fill="#fff">3</text>
+    <circle cx="250" cy="290" r="12" fill="#5f5a54"></circle><text x="250" y="294.5" fill="#fff">4</text>
+  </g>
+</svg>
+<figcaption>Each round starts with a new participant. <strong>*</strong> The history takes the outcome into account and updates and feeds back to the policy for the next participant. A fixed design never closes this loop: its probabilities stay the same.
+</figcaption>
+</figure>
+<style>
+.bandit-diagram{margin:1.8rem 0}
+.bandit-diagram figcaption{font:.85rem/1.5 system-ui,sans-serif;margin-top:10px;opacity:.8}
+</style>
+<section id="measuring-performance" class="level4">
+<h4 class="anchored" data-anchor-id="measuring-performance">Measuring performance</h4>
+<p>Bandits judge a policy by its <strong>regret</strong>: the cost of every assignment to a worse treatment.</p>
+<p>Suppose treatment B is truly best. An all-knowing oracle would give B to everyone from the start, and regret is how many fewer successes we expect under our actual rule than under that oracle. Equivalently, it is the number of assignments to each worse arm times how far that arm falls short of the best one, so bigger treatment gaps make each more costly.</p>
+<p>Note that regret measures participant outcomes only. It says nothing about bias, power, or whether confidence intervals can be trusted, which is where the trade-offs come in.</p>
+<p><span class="math display">\[R_T = T p^* - \mathbb{E}\left[\sum_{t=1}^{T}Y_t\right].\]</span></p>
+<p>Every bandit algorithm must keep choosing between exploitation and exploration. What makes bandits useful is that they make this trade-off explicit: learn which treatment works while also trying to improve outcomes for the people generating the evidence.</p>
+<p>Algorithms handle this explore/exploit tension in different ways:</p>
+<ul>
+<li><em>Explore-then-commit</em> tests every arm a preset number of times, then commits.</li>
+<li><em>Epsilon-greedy</em> usually picks the best-looking arm but explores randomly some fraction of the time.</li>
+<li><em>Upper Confidence Bound (UCB)</em> picks the arm with the highest estimate plus an uncertainty bonus (“optimism in the face of uncertainty”).</li>
+<li><strong>Thompson sampling</strong> explores according to the probability that each treatment is best <span class="citation" data-cites="lattimore2020 russo2018">(<a href="#ref-lattimore2020" role="doc-biblioref">Lattimore and Szepesvári 2020</a>; <a href="#ref-russo2018" role="doc-biblioref">Russo et al. 2018</a>)</span>.</li>
+</ul>
+<figure class="regret-static figure">
+  <div class="fig-title">Thompson sampling keeps regret low</div>
+  <div id="regret-static" role="img" aria-label="Line chart of average cumulative regret as patients enroll. Fixed 50/50 rises steadily, greedy rises when it locks onto the worse arm, and Thompson sampling flattens as it learns."></div>
+  <figcaption>Average regret over 500 simulated trials of 300 patients ( success: B - 60% , A - 30% ) Regret counts the expected successes lost compared with always assigning B. </figcaption>
+  <figcaption> Fixed 50/50 rises steadily, greedy rises when it locks onto the worse arm, and Thompson sampling flattens as it learns.</figcaption>
+</figure>
+<style>
+.regret-static{margin:2rem 0}
+.regret-static .fig-title{font:700 1.15rem/1.3 system-ui,sans-serif}
+.regret-static .fig-sub{font:.9rem/1.4 system-ui,sans-serif;opacity:.7;margin:2px 0 10px}
+.regret-static figcaption{font:.85rem/1.5 system-ui,sans-serif;margin-top:10px;opacity:.8}
+</style>
+<script src="quarto_doc_stuff/regret_static.js"></script>
+<p>Lower regret means fewer expected successful outcomes are lost while the experiment learns. This is the central benefit of bandit allocation: evidence gathered from earlier participants can improve decisions for later participants.</p>
+</section>
+</section>
+<section id="thompson-sampling-in-four-steps" class="level2">
+<h2 class="anchored" data-anchor-id="thompson-sampling-in-four-steps">Thompson sampling in four steps</h2>
+<p>Suppose each outcome is binary: success or failure. Each treatment <span class="math inline">\(k\)</span> has an unknown success probability (<span class="math inline">\(p_k\)</span>), and we describe our current belief about it with a Beta distribution, considered the Beta prior:</p>
+<p><span class="math display">\[p_k \sim \operatorname{Beta}(\alpha_k,\beta_k).\]</span></p>
+<p>Starting with A neutral <span class="math inline">\(\operatorname{Beta}(1,1)\)</span> means every value from 0 to 1 is equally plausible.</p>
+<p>For each new participant:</p>
+<ol type="1">
+<li><p>Draw one plausible success probability from each treatment’s current belief (Beta distribution).</p></li>
+<li><p>Assign the participant to the treatment with the larger draw.</p></li>
+<li><p>Observe the outcome.</p></li>
+<li><p>Update only that treatment: a success adds 1 to α, a failure adds 1 to β.</p></li>
+</ol>
+<p>The draw is a plausible <em>success probability</em>, not a simulated patient outcome.</p>
+<p><strong>Why it works:</strong> A treatment wins the draw whenever its sampled value is highest, so it is assigned with probability equal to its chance of being the best. Treatments (“arms”) that are probably worse get fewer patients, while plausible competitors keep getting sampled. Exploration concentrates where more data could change the answer <span class="citation" data-cites="russo2018">(<a href="#ref-russo2018" role="doc-biblioref">Russo et al. 2018</a>)</span>.</p>
+<p><strong>Caveats:</strong> prior assumptions affect learning. We use a uniform <span class="math inline">\(\operatorname{Beta}(1,1)\)</span> prior for illustration, but practical designs should examine sensitivity to other plausible priors. Thompson sampling has finite-time as well as asymptotic regret guarantees, but these do not establish that a particular trial will have adequate power or reliable effect estimates <span class="citation" data-cites="russo2018">(<a href="#ref-russo2018" role="doc-biblioref">Russo et al. 2018</a>)</span>.</p>
+<blockquote class="blockquote">
+<p>Thompson sampling turns what we learn from earlier participants into assignment probabilities for later ones. The simulation below shows how this works when patients enroll in groups.</p>
+</blockquote>
+</section>
+<section id="watch-how-response-adaptive-thompson-sampling-works" class="level2">
+<h2 class="anchored" data-anchor-id="watch-how-response-adaptive-thompson-sampling-works">Watch how response-adaptive Thompson sampling works</h2>
+<p>Patients in an RAR trial are not switched after they receive treatment - their outcomes change the randomization probabilities for the <em>next</em> enrollment group.</p>
+<p>The simulation uses five enrollment waves. You can choose how many patients enroll in each wave.</p>
+<ul>
+<li><strong>Fixed randomization</strong> splits every wave evenly between A and B.</li>
+<li><strong>Adaptive randomization</strong> starts with the same balanced wave. After that, Thompson sampling sets each next wave’s allocation, always reserving at least 10% of the wave for either treatment. Burn-in and probability limits like these resemble the moderated designs used in practice <span class="citation" data-cites="wilson2025">(<a href="#ref-wilson2025" role="doc-biblioref">Wilson et al. 2025</a>)</span>.</li>
+</ul>
+<section id="the-setup" class="level3">
+<h3 class="anchored" data-anchor-id="the-setup">The setup</h3>
+<p>In this hypothetical clinical trial, <strong>A is the placebo or usual-care control</strong> and <strong>B is the new treatment</strong>. A “success” means a patient reaches a pre-specified outcome, for example, a clinically meaningful improvement by day 30.</p>
+<p>The success probability is the share of comparable patients expected to succeed under a treatment. A 30% rate for the control does not mean the placebo cures 30% of patients. Some improve through the natural course of illness or background care. If B succeeds 40% of the time, its causal advantage is 10 percentage points, or about 10 extra successes per 100 treated patients.</p>
+</section>
+<section id="what-to-look-for" class="level3">
+<h3 class="anchored" data-anchor-id="what-to-look-for">What to look for</h3>
+<p>Three patterns should become visible as you run a few trials with the different gap options:</p>
+<ol type="1">
+<li>Completed waves never change. The design does not retroactively switch its patients.</li>
+<li>Fixed allocation stays an even split every wave, whatever the evidence says.</li>
+<li>Adaptive allocation shifts the next wave toward the apparent winner, but when early outcomes are noisy it can shift the wrong way.</li>
+</ol>
+<section class="trial-lab" aria-labelledby="trial-lab-title">
+  <div class="lab-header">
+    <div>
+      <p class="eyebrow">Interactive simulation</p>
+      <h3 id="trial-lab-title" class="anchored">Five enrollment waves, two allocation rules</h3>
+      <p class="lab-note">Each bar is a newly enrolled group of 20, 30, or 40 patients, depending on your selection below (30 by default). Completed groups stay locked; only the next group's treatment probabilities can change.</p>
+    </div>
+    <div class="lab-controls">
+      <label for="effect-scenario">True treatment difference</label>
+      <select id="effect-scenario">
+        <option value="small">Small: control 30%, treatment 35% (+5 points)</option>
+        <option value="moderate" selected="">Moderate: control 30%, treatment 40% (+10)</option>
+        <option value="large">Large: control 30%, treatment 50% (+20)</option>
+      </select>
+      <label for="wave-size">Patients enrolled per wave</label>
+      <select id="wave-size">
+        <option value="20">20 patients (100 total)</option>
+        <option value="30" selected="">30 patients (150 total)</option>
+        <option value="40">40 patients (200 total)</option>
+      </select>
+      <div class="button-row">
+        <button id="trial-play" type="button">Play</button>
+        <button id="trial-step" type="button">Step</button>
+        <button id="trial-reset" type="button">Reset</button>
+        <button id="trial-new" type="button">New trial</button>
+      </div>
+    </div>
+  </div>
+  <div class="timeline-row">
+    <label for="trial-time">Enrollment waves completed: <strong id="trial-time-label">0</strong>/5</label>
+    <input id="trial-time" type="range" min="0" max="5" value="0" step="1">
+  </div>
+  <div id="wave-evidence" class="wave-evidence" aria-live="polite"></div>
+  <div id="trial-panels" class="trial-panels" aria-live="polite"></div>
+  <div class="lab-legend" aria-label="Simulation legend">
+    <span><i class="legend-dot arm-a"></i>A: placebo/control</span>
+    <span><i class="legend-dot arm-b"></i>B: new treatment</span>
+    <span><i class="legend-lock">🔒</i>Earlier wave remains assigned</span>
+  </div>
+  <p class="simulation-caution"><strong>This animation demonstrates the mechanism, not which design wins.</strong> One adaptive trial can follow early noise in the wrong direction. Performance comparisons require many repeated trials.</p>
+</section>
+<script src="quarto_doc_stuff/simulation.js"></script>
+</section>
+<section id="evidence-that-adaptation-can-benefit-participants" class="level3">
+<h3 class="anchored" data-anchor-id="evidence-that-adaptation-can-benefit-participants">Evidence that adaptation can benefit participants</h3>
+<p>A published simulation with 148 participants and true success rates of 0.30 and 0.50 compared several designs. Randomized adaptive rules, including Thompson sampling, produced somewhat more expected successes than fixed randomization but slightly less power. More aggressive exploitation produced still more successes, but at a severe cost in power <span class="citation" data-cites="villar2015">(<a href="#ref-villar2015" role="doc-biblioref">Villar et al. 2015</a>)</span>. This example shows a possible trade-off; its size depends on the allocation rule, analysis, and trial setting.</p>
+</section>
+</section>
+<section id="preserving-reliable-evidence-while-adapting" class="level2">
+<h2 class="anchored" data-anchor-id="preserving-reliable-evidence-while-adapting">Preserving reliable evidence while adapting</h2>
+<p>Response-adaptive randomization includes designs with different priorities. Standard Thompson sampling focuses on outcomes during the experiment - it is not automatically best at selecting a winner or estimating treatment effects precisely. Evaluating a design therefore requires considering the following goals separately <span class="citation" data-cites="lattimore2020 russo2018 robertson2023">(<a href="#ref-lattimore2020" role="doc-biblioref">Lattimore and Szepesvári 2020</a>; <a href="#ref-russo2018" role="doc-biblioref">Russo et al. 2018</a>; <a href="#ref-robertson2023" role="doc-biblioref">Robertson et al. 2023</a>)</span>.</p>
+<div class="scorecard-grid">
+<section id="improve-outcomes-now-1" class="level4 scorecard scorecard-outcomes">
+<h4 class="anchored" data-anchor-id="improve-outcomes-now-1">Improve outcomes now</h4>
+<p class="card-effect">
+</p><p><strong>Often helps.</strong> More participants can receive the better-performing treatment when early evidence points in the right direction.</p>
+<p></p>
+</section>
+<section id="find-the-winner" class="level4 scorecard scorecard-winner">
+<h4 class="anchored" data-anchor-id="find-the-winner">Find the winner</h4>
+<p class="card-effect">
+</p><p><strong>Can hurt.</strong> Uneven groups can weaken comparisons, and early random outcomes can steer allocation toward the wrong treatment.</p>
+<p></p>
+</section>
+<section id="measure-the-effect-1" class="level4 scorecard scorecard-estimation">
+<h4 class="anchored" data-anchor-id="measure-the-effect-1">Measure the effect</h4>
+<p class="card-effect">
+</p><p><strong>Can distort.</strong> Treatments that receive few patients produce less stable estimates and may require adjusted methods.</p>
+<p></p>
+</section>
+<section id="run-it-in-practice" class="level4 scorecard scorecard-practice">
+<h4 class="anchored" data-anchor-id="run-it-in-practice">Run it in practice</h4>
+<p class="card-effect">
+</p><p><strong>Can limit adaptation.</strong> The design needs timely, accurate outcomes and a secure process for repeated updates.</p>
+<p></p>
+</section>
+</div>
+</section>
+<section id="can-we-still-say-the-treatment-caused-the-improvement" class="level2">
+<h2 class="anchored" data-anchor-id="can-we-still-say-the-treatment-caused-the-improvement">Can we still say the treatment caused the improvement?</h2>
+<p>Yes. A 50/50 split is not what makes an experiment causal; random assignment is. Giving the next patient a 70% chance of receiving the new treatment still preserves randomization, provided those odds are determined using information available before assignment.</p>
+<p>What changes is the analysis. Because later assignments depend on earlier outcomes, ordinary differences in success rates and standard confidence intervals may be biased or misleading. Researchers must record assignment probabilities and use methods appropriate to the adaptive design, accounting for changes in the patient population over time <span class="citation" data-cites="robertson2023">(<a href="#ref-robertson2023" role="doc-biblioref">Robertson et al. 2023</a>)</span>.</p>
+<p>Adaptive trials can support causal conclusions when assignments remain randomized using recorded probabilities, both treatments retain adequate comparison data, and the analysis accounts for the design. The allocation rule and analysis must be planned together.</p>
+<section id="where-the-costs-come-from" class="level3">
+<h3 class="anchored" data-anchor-id="where-the-costs-come-from">Where the costs come from</h3>
+<p>The main challenges with bandits and Thompson sampling concern how much information each treatment receives, when outcomes become available, and how the trial is managed.</p>
+<p><strong>Less data on the treatment left behind.</strong> When an arm receives fewer patients, its estimated success rate becomes less precise. If early unlucky outcomes caused the algorithm to move away from it, the estimate may also remain misleadingly low. Maintaining a minimum allocation helps preserve comparison data <span class="citation" data-cites="villar2015">(<a href="#ref-villar2015" role="doc-biblioref">Villar et al. 2015</a>)</span>.</p>
+<p><strong>Outcomes take time.</strong> Adaptation can benefit later participants only when earlier outcomes arrive before their assignments. Batch updates accommodate delayed feedback, but if recruitment finishes before outcomes become available, there is little opportunity to adapt <span class="citation" data-cites="russo2018">(<a href="#ref-russo2018" role="doc-biblioref">Russo et al. 2018</a>)</span>.</p>
+<p><strong>Patients and care can change.</strong> If later patients are healthier or receive better background care, a treatment assigned more frequently later may appear better partly because of those changes. Controls and analyses that account for enrollment time can help <span class="citation" data-cites="robertson2023">(<a href="#ref-robertson2023" role="doc-biblioref">Robertson et al. 2023</a>)</span>.</p>
+<p><strong>Implementation requires coordination.</strong> Changing probabilities must be explained to participants, and interim results must be protected to avoid revealing which treatment appears ahead. Secure randomization systems and independent oversight add operational work <span class="citation" data-cites="robertson2023">(<a href="#ref-robertson2023" role="doc-biblioref">Robertson et al. 2023</a>)</span>.</p>
+</section>
+</section>
+<section id="practical-designs-combine-adaptation-and-reliable-learning" class="level2">
+<h2 class="anchored" data-anchor-id="practical-designs-combine-adaptation-and-reliable-learning">Practical designs combine adaptation and reliable learning</h2>
+<p>The most realistic alternative is not “50/50 forever” versus “let the algorithm take over.” Practical trials often combine adaptation with safeguards.</p>
+<section id="constraints-on-adaptation-can-protect-inference-without-discarding-all-adaptation." class="level4">
+<h4 class="anchored" data-anchor-id="constraints-on-adaptation-can-protect-inference-without-discarding-all-adaptation."><span style="color: #8b7fd0;"><em>Constraints on adaptation can protect inference without discarding all adaptation.</em></span></h4>
+<p>A review of 65 planned response-adaptive trials found that 88% used a burn-in period, 51% restricted allocation probabilities, and 85% combined adaptive randomization with other changes such as early stopping or dropping arms <span class="citation" data-cites="wilson2025">(<a href="#ref-wilson2025" role="doc-biblioref">Wilson et al. 2025</a>)</span>. These design choices protect learning, reduce the chance of extreme wrong-way allocation, and make the trial easier to operate.</p>
+<p>Common protections include:</p>
+<ul>
+<li>a balanced opening period before any adaptation;</li>
+<li>minimum and maximum treatment probabilities;</li>
+<li>a fixed or protected control allocation;</li>
+<li>updates in batches rather than after every participant;</li>
+<li>stopping rules for efficacy or futility; and</li>
+<li>simulation studies conducted before the trial to evaluate power, error rates, bias, and patient outcomes.</li>
+</ul>
+</section>
+</section>
+<section id="ethics-who-is-the-trial-for" class="level2">
+<h2 class="anchored" data-anchor-id="ethics-who-is-the-trial-for">Ethics: who is the trial for?</h2>
+<p>Whether adaptation is “right” depends on balancing <em>individual ethics</em> (current participants) against <em>collective ethics</em> (future patients).</p>
+<p>An adaptive design emphasizes individual ethics, improve the expected outcome of a person enrolled now, while a conventional design may place more weight on collective ethics, produce reliable knowledge for the larger population treated after the trial <span class="citation" data-cites="robertson2023">(<a href="#ref-robertson2023" role="doc-biblioref">Robertson et al. 2023</a>)</span>. The balance depends partly on the <strong>patient horizon</strong>, which is the number of patients who could benefit from the trial’s conclusion.</p>
+<p>For a common condition with millions of future patients, a small gain inside the trial may not justify weaker evidence. For a rare disease in which the trial enrolls a large share of the entire patient population, current participants carry more weight. Neither design is automatically ethical. The ethical choice depends on the objective, the stakes of the outcome, how quickly outcomes arrive, and the operating characteristics of the actual rule—not its label.</p>
+</section>
+<section id="takeaways" class="level2">
+<h2 class="anchored" data-anchor-id="takeaways">Takeaways</h2>
+<ul>
+<li><strong>Learning can benefit participants before the trial ends.</strong> Bandit algorithms use accumulating outcomes to give future participants a greater chance of receiving the treatment that appears more effective.</li>
+<li><strong>Exploration makes that adaptation possible.</strong> Thompson sampling continues testing plausible alternatives while increasingly favoring treatments supported by the evidence.</li>
+<li><strong>Adaptation can be designed around scientific goals.</strong> Burn-in periods, minimum allocation probabilities, protected controls, and appropriate analysis can help preserve useful comparisons while pursuing better participant outcomes.</li>
+<li><strong>The case is strongest when feedback arrives quickly and outcomes during the trial matter.</strong> In these settings, bandit-based response-adaptive randomization deserves serious consideration alongside fixed allocation.</li>
+<li><strong>There is no universally optimal rule</strong>. Effect size, sample size, outcome delay, and patient horizon decide which design fits.</li>
+</ul>
+</section>
+<section id="so-is-giving-people-the-better-treatment-a-viable-option" class="level2">
+<h2 class="anchored" data-anchor-id="so-is-giving-people-the-better-treatment-a-viable-option">So, is giving people the better treatment a viable option ?</h2>
+<p>We need continued comparison because the apparent “winner” may change as more evidence arrives. But continued comparison does not require giving both treatments equal probability throughout the trial, which is the opportunity offered by multi-armed bandits.</p>
+<p>As evidence accumulates, the bandits can direct more future participants toward the treatment that appears better while continuing to explore alternatives. This learning becomes useful to the people entering the experiment at a later point.</p>
+<p>When outcomes arrive soon enough to guide later assignments, this can be a meaningful improvement over fixed allocation. The opportunity is especially compelling when treatment differences are substantial and the welfare of current participants carries considerable weight.</p>
+<p>Making that improvement responsibly requires an allocation rule and analysis suited to the trial’s goals. Aggressive adaptation can weaken comparisons, but safeguards can help preserve information while retaining participant benefits <span class="citation" data-cites="robertson2023 villar2015">(<a href="#ref-robertson2023" role="doc-biblioref">Robertson et al. 2023</a>; <a href="#ref-villar2015" role="doc-biblioref">Villar et al. 2015</a>)</span>.</p>
+</section>
+<section id="references" class="level2">
+<h2 class="anchored" data-anchor-id="references">References</h2>
+<div id="refs" class="references csl-bib-body hanging-indent" role="list">
+<div id="ref-lattimore2020" class="csl-entry" role="listitem">
+Lattimore, Tor, and Csaba Szepesvári. 2020. <em>Bandit Algorithms</em>. Cambridge University Press. <a href="https://doi.org/10.1017/9781108571401">https://doi.org/10.1017/9781108571401</a>.
+</div>
+<div id="ref-robertson2023" class="csl-entry" role="listitem">
+Robertson, David S., Kim May Lee, Boryana C. López-Kolkovska, and Sofía S. Villar. 2023. <span>“Response-Adaptive Randomization in Clinical Trials: From Myths to Practical Considerations.”</span> <em>Statistical Science</em> 38 (2): 185–208. <a href="https://doi.org/10.1214/22-STS865">https://doi.org/10.1214/22-STS865</a>.
+</div>
+<div id="ref-russo2018" class="csl-entry" role="listitem">
+Russo, Daniel J., Benjamin Van Roy, Abbas Kazerouni, Ian Osband, and Zheng Wen. 2018. <span>“A Tutorial on Thompson Sampling.”</span> <em>Foundations and Trends in Machine Learning</em> 11 (1): 1–96. <a href="https://doi.org/10.1561/2200000070">https://doi.org/10.1561/2200000070</a>.
+</div>
+<div id="ref-villar2015" class="csl-entry" role="listitem">
+Villar, Sofía S., Jack Bowden, and James Wason. 2015. <span>“Multi-Armed Bandit Models for the Optimal Design of Clinical Trials: Benefits and Challenges.”</span> <em>Statistical Science</em> 30 (2): 199–215. <a href="https://doi.org/10.1214/14-STS504">https://doi.org/10.1214/14-STS504</a>.
+</div>
+<div id="ref-wilson2025" class="csl-entry" role="listitem">
+Wilson, Isabelle, Steven Julious, Christina Yap, Susan Todd, and Munyaradzi Dimairo. 2025. <span>“Response Adaptive Randomisation in Clinical Trials: Current Practice, Gaps and Future Directions.”</span> <em>Statistical Methods in Medical Research</em> 34 (9): 1851–74. <a href="https://doi.org/10.1177/09622802251348183">https://doi.org/10.1177/09622802251348183</a>.
+</div>
+</div>
+</section>
+
+</main>
+<!-- /main column -->
+<script id="quarto-html-after-body" type="application/javascript">
+  window.document.addEventListener("DOMContentLoaded", function (event) {
+    const icon = "";
+    const anchorJS = new window.AnchorJS();
+    anchorJS.options = {
+      placement: 'right',
+      icon: icon
+    };
+    anchorJS.add('.anchored');
+    const isCodeAnnotation = (el) => {
+      for (const clz of el.classList) {
+        if (clz.startsWith('code-annotation-')) {                     
+          return true;
+        }
+      }
+      return false;
+    }
+    const onCopySuccess = function(e) {
+      // button target
+      const button = e.trigger;
+      // don't keep focus
+      button.blur();
+      // flash "checked"
+      button.classList.add('code-copy-button-checked');
+      var currentTitle = button.getAttribute("title");
+      button.setAttribute("title", "Copied!");
+      let tooltip;
+      if (window.bootstrap) {
+        button.setAttribute("data-bs-toggle", "tooltip");
+        button.setAttribute("data-bs-placement", "left");
+        button.setAttribute("data-bs-title", "Copied!");
+        tooltip = new bootstrap.Tooltip(button, 
+          { trigger: "manual", 
+            customClass: "code-copy-button-tooltip",
+            offset: [0, -8]});
+        tooltip.show();    
+      }
+      setTimeout(function() {
+        if (tooltip) {
+          tooltip.hide();
+          button.removeAttribute("data-bs-title");
+          button.removeAttribute("data-bs-toggle");
+          button.removeAttribute("data-bs-placement");
+        }
+        button.setAttribute("title", currentTitle);
+        button.classList.remove('code-copy-button-checked');
+      }, 1000);
+      // clear code selection
+      e.clearSelection();
+    }
+    const getTextToCopy = function(trigger) {
+      const outerScaffold = trigger.parentElement.cloneNode(true);
+      const codeEl = outerScaffold.querySelector('code');
+      for (const childEl of codeEl.children) {
+        if (isCodeAnnotation(childEl)) {
+          childEl.remove();
+        }
+      }
+      return codeEl.innerText;
+    }
+    const clipboard = new window.ClipboardJS('.code-copy-button:not([data-in-quarto-modal])', {
+      text: getTextToCopy
+    });
+    clipboard.on('success', onCopySuccess);
+    if (window.document.getElementById('quarto-embedded-source-code-modal')) {
+      const clipboardModal = new window.ClipboardJS('.code-copy-button[data-in-quarto-modal]', {
+        text: getTextToCopy,
+        container: window.document.getElementById('quarto-embedded-source-code-modal')
+      });
+      clipboardModal.on('success', onCopySuccess);
+    }
+      var localhostRegex = new RegExp(/^(?:http|https):\/\/localhost\:?[0-9]*\//);
+      var mailtoRegex = new RegExp(/^mailto:/);
+        var filterRegex = new RegExp('/' + window.location.host + '/');
+      var isInternal = (href) => {
+          return filterRegex.test(href) || localhostRegex.test(href) || mailtoRegex.test(href);
+      }
+      // Inspect non-navigation links and adorn them if external
+     var links = window.document.querySelectorAll('a[href]:not(.nav-link):not(.navbar-brand):not(.toc-action):not(.sidebar-link):not(.sidebar-item-toggle):not(.pagination-link):not(.no-external):not([aria-hidden]):not(.dropdown-item):not(.quarto-navigation-tool):not(.about-link)');
+      for (var i=0; i<links.length; i++) {
+        const link = links[i];
+        if (!isInternal(link.href)) {
+          // undo the damage that might have been done by quarto-nav.js in the case of
+          // links that we want to consider external
+          if (link.dataset.originalHref !== undefined) {
+            link.href = link.dataset.originalHref;
+          }
+            // target, if specified
+            link.setAttribute("target", "_blank");
+            if (link.getAttribute("rel") === null) {
+              link.setAttribute("rel", "noopener");
+            }
+        }
+      }
+    function tippyHover(el, contentFn, onTriggerFn, onUntriggerFn) {
+      const config = {
+        allowHTML: true,
+        maxWidth: 500,
+        delay: 100,
+        arrow: false,
+        appendTo: function(el) {
+            return el.parentElement;
+        },
+        interactive: true,
+        interactiveBorder: 10,
+        theme: 'quarto',
+        placement: 'bottom-start',
+      };
+      if (contentFn) {
+        config.content = contentFn;
+      }
+      if (onTriggerFn) {
+        config.onTrigger = onTriggerFn;
+      }
+      if (onUntriggerFn) {
+        config.onUntrigger = onUntriggerFn;
+      }
+      window.tippy(el, config); 
+    }
+    const noterefs = window.document.querySelectorAll('a[role="doc-noteref"]');
+    for (var i=0; i<noterefs.length; i++) {
+      const ref = noterefs[i];
+      tippyHover(ref, function() {
+        // use id or data attribute instead here
+        let href = ref.getAttribute('data-footnote-href') || ref.getAttribute('href');
+        try { href = new URL(href).hash; } catch {}
+        const id = href.replace(/^#\/?/, "");
+        const note = window.document.getElementById(id);
+        if (note) {
+          return note.innerHTML;
+        } else {
+          return "";
+        }
+      });
+    }
+    const xrefs = window.document.querySelectorAll('a.quarto-xref');
+    const processXRef = (id, note) => {
+      // Strip column container classes
+      const stripColumnClz = (el) => {
+        el.classList.remove("page-full", "page-columns");
+        if (el.children) {
+          for (const child of el.children) {
+            stripColumnClz(child);
+          }
+        }
+      }
+      stripColumnClz(note)
+      if (id === null || id.startsWith('sec-')) {
+        // Special case sections, only their first couple elements
+        const container = document.createElement("div");
+        if (note.children && note.children.length > 2) {
+          container.appendChild(note.children[0].cloneNode(true));
+          for (let i = 1; i < note.children.length; i++) {
+            const child = note.children[i];
+            if (child.tagName === "P" && child.innerText === "") {
+              continue;
+            } else {
+              container.appendChild(child.cloneNode(true));
+              break;
+            }
+          }
+          if (window.Quarto?.typesetMath) {
+            window.Quarto.typesetMath(container);
+          }
+          return container.innerHTML
+        } else {
+          if (window.Quarto?.typesetMath) {
+            window.Quarto.typesetMath(note);
+          }
+          return note.innerHTML;
+        }
+      } else {
+        // Remove any anchor links if they are present
+        const anchorLink = note.querySelector('a.anchorjs-link');
+        if (anchorLink) {
+          anchorLink.remove();
+        }
+        if (window.Quarto?.typesetMath) {
+          window.Quarto.typesetMath(note);
+        }
+        if (note.classList.contains("callout")) {
+          return note.outerHTML;
+        } else {
+          return note.innerHTML;
+        }
+      }
+    }
+    for (var i=0; i<xrefs.length; i++) {
+      const xref = xrefs[i];
+      tippyHover(xref, undefined, function(instance) {
+        instance.disable();
+        let url = xref.getAttribute('href');
+        let hash = undefined; 
+        if (url.startsWith('#')) {
+          hash = url;
+        } else {
+          try { hash = new URL(url).hash; } catch {}
+        }
+        if (hash) {
+          const id = hash.replace(/^#\/?/, "");
+          const note = window.document.getElementById(id);
+          if (note !== null) {
+            try {
+              const html = processXRef(id, note.cloneNode(true));
+              instance.setContent(html);
+            } finally {
+              instance.enable();
+              instance.show();
+            }
+          } else {
+            // See if we can fetch this
+            fetch(url.split('#')[0])
+            .then(res => res.text())
+            .then(html => {
+              const parser = new DOMParser();
+              const htmlDoc = parser.parseFromString(html, "text/html");
+              const note = htmlDoc.getElementById(id);
+              if (note !== null) {
+                const html = processXRef(id, note);
+                instance.setContent(html);
+              } 
+            }).finally(() => {
+              instance.enable();
+              instance.show();
+            });
+          }
+        } else {
+          // See if we can fetch a full url (with no hash to target)
+          // This is a special case and we should probably do some content thinning / targeting
+          fetch(url)
+          .then(res => res.text())
+          .then(html => {
+            const parser = new DOMParser();
+            const htmlDoc = parser.parseFromString(html, "text/html");
+            const note = htmlDoc.querySelector('main.content');
+            if (note !== null) {
+              // This should only happen for chapter cross references
+              // (since there is no id in the URL)
+              // remove the first header
+              if (note.children.length > 0 && note.children[0].tagName === "HEADER") {
+                note.children[0].remove();
+              }
+              const html = processXRef(null, note);
+              instance.setContent(html);
+            } 
+          }).finally(() => {
+            instance.enable();
+            instance.show();
+          });
+        }
+      }, function(instance) {
+      });
+    }
+        let selectedAnnoteEl;
+        const selectorForAnnotation = ( cell, annotation) => {
+          let cellAttr = 'data-code-cell="' + cell + '"';
+          let lineAttr = 'data-code-annotation="' +  annotation + '"';
+          const selector = 'span[' + cellAttr + '][' + lineAttr + ']';
+          return selector;
+        }
+        const selectCodeLines = (annoteEl) => {
+          const doc = window.document;
+          const targetCell = annoteEl.getAttribute("data-target-cell");
+          const targetAnnotation = annoteEl.getAttribute("data-target-annotation");
+          const annoteSpan = window.document.querySelector(selectorForAnnotation(targetCell, targetAnnotation));
+          const lines = annoteSpan.getAttribute("data-code-lines").split(",");
+          const lineIds = lines.map((line) => {
+            return targetCell + "-" + line;
+          })
+          let top = null;
+          let height = null;
+          let parent = null;
+          if (lineIds.length > 0) {
+              //compute the position of the single el (top and bottom and make a div)
+              const el = window.document.getElementById(lineIds[0]);
+              top = el.offsetTop;
+              height = el.offsetHeight;
+              parent = el.parentElement.parentElement;
+            if (lineIds.length > 1) {
+              const lastEl = window.document.getElementById(lineIds[lineIds.length - 1]);
+              const bottom = lastEl.offsetTop + lastEl.offsetHeight;
+              height = bottom - top;
+            }
+            if (top !== null && height !== null && parent !== null) {
+              // cook up a div (if necessary) and position it 
+              let div = window.document.getElementById("code-annotation-line-highlight");
+              if (div === null) {
+                div = window.document.createElement("div");
+                div.setAttribute("id", "code-annotation-line-highlight");
+                div.style.position = 'absolute';
+                parent.appendChild(div);
+              }
+              div.style.top = top - 2 + "px";
+              div.style.height = height + 4 + "px";
+              div.style.left = 0;
+              let gutterDiv = window.document.getElementById("code-annotation-line-highlight-gutter");
+              if (gutterDiv === null) {
+                gutterDiv = window.document.createElement("div");
+                gutterDiv.setAttribute("id", "code-annotation-line-highlight-gutter");
+                gutterDiv.style.position = 'absolute';
+                const codeCell = window.document.getElementById(targetCell);
+                const gutter = codeCell.querySelector('.code-annotation-gutter');
+                gutter.appendChild(gutterDiv);
+              }
+              gutterDiv.style.top = top - 2 + "px";
+              gutterDiv.style.height = height + 4 + "px";
+            }
+            selectedAnnoteEl = annoteEl;
+          }
+        };
+        const unselectCodeLines = () => {
+          const elementsIds = ["code-annotation-line-highlight", "code-annotation-line-highlight-gutter"];
+          elementsIds.forEach((elId) => {
+            const div = window.document.getElementById(elId);
+            if (div) {
+              div.remove();
+            }
+          });
+          selectedAnnoteEl = undefined;
+        };
+          // Handle positioning of the toggle
+      window.addEventListener(
+        "resize",
+        throttle(() => {
+          elRect = undefined;
+          if (selectedAnnoteEl) {
+            selectCodeLines(selectedAnnoteEl);
+          }
+        }, 10)
+      );
+      function throttle(fn, ms) {
+      let throttle = false;
+      let timer;
+        return (...args) => {
+          if(!throttle) { // first call gets through
+              fn.apply(this, args);
+              throttle = true;
+          } else { // all the others get throttled
+              if(timer) clearTimeout(timer); // cancel #2
+              timer = setTimeout(() => {
+                fn.apply(this, args);
+                timer = throttle = false;
+              }, ms);
+          }
+        };
+      }
+        // Attach click handler to the DT
+        const annoteDls = window.document.querySelectorAll('dt[data-target-cell]');
+        for (const annoteDlNode of annoteDls) {
+          annoteDlNode.addEventListener('click', (event) => {
+            const clickedEl = event.target;
+            if (clickedEl !== selectedAnnoteEl) {
+              unselectCodeLines();
+              const activeEl = window.document.querySelector('dt[data-target-cell].code-annotation-active');
+              if (activeEl) {
+                activeEl.classList.remove('code-annotation-active');
+              }
+              selectCodeLines(clickedEl);
+              clickedEl.classList.add('code-annotation-active');
+            } else {
+              // Unselect the line
+              unselectCodeLines();
+              clickedEl.classList.remove('code-annotation-active');
+            }
+          });
+        }
+    const findCites = (el) => {
+      const parentEl = el.parentElement;
+      if (parentEl) {
+        const cites = parentEl.dataset.cites;
+        if (cites) {
+          return {
+            el,
+            cites: cites.split(' ')
+          };
+        } else {
+          return findCites(el.parentElement)
+        }
+      } else {
+        return undefined;
+      }
+    };
+    var bibliorefs = window.document.querySelectorAll('a[role="doc-biblioref"]');
+    for (var i=0; i<bibliorefs.length; i++) {
+      const ref = bibliorefs[i];
+      const citeInfo = findCites(ref);
+      if (citeInfo) {
+        tippyHover(citeInfo.el, function() {
+          var popup = window.document.createElement('div');
+          citeInfo.cites.forEach(function(cite) {
+            var citeDiv = window.document.createElement('div');
+            citeDiv.classList.add('hanging-indent');
+            citeDiv.classList.add('csl-entry');
+            var biblioDiv = window.document.getElementById('ref-' + cite);
+            if (biblioDiv) {
+              citeDiv.innerHTML = biblioDiv.innerHTML;
+            }
+            popup.appendChild(citeDiv);
+          });
+          return popup.innerHTML;
+        });
+      }
+    }
+  });
+  </script>
+</div> <!-- /content -->
+
+
+
+
+<script src="explainer1_files/libs/quarto-html/zenscroll-min.js"></script>
+</body></html>
